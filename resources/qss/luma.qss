@@ -1,0 +1,87 @@
+/* Luma Chat. Keep selectors local so custom-drawn emotes and moderation controls keep their native behavior. */
+chatterino--SplitInput QTextEdit {
+    background: #1f202e;
+    border: 1px solid #3c3d56;
+    padding: 5px 8px 3px 8px;
+    margin: 5px 6px 5px 6px;
+    border-radius: 10px;
+    color: #f2f1ff;
+    selection-background-color: #634997;
+    selection-color: white;
+}
+chatterino--SplitInput QTextEdit:focus {
+    border: 1px solid #9678da;
+    background: #222232;
+}
+chatterino--SplitInput QLabel {
+    color: #bdc0d8;
+    padding-right: 3px;
+}
+chatterino--SplitHeader { min-height: 34px; }
+chatterino--Window > .chatterino--BaseWidget { min-height: 35px; }
+chatterino--Window > chatterino--Button > QLabel {
+    padding: 2px 7px;
+    border-radius: 7px;
+    color: #ded0ff;
+    background: #302746;
+    font-weight: 600;
+}
+QMenu {
+    background: #1c1d2a;
+    color: #f0effa;
+    border: 1px solid #3b3c52;
+    padding: 5px;
+    font-family: "Segoe UI";
+    font-size: 10pt;
+}
+QMenu::item {
+    border: none;
+    padding: 5px 28px 5px 26px;
+    margin: 1px;
+    border-radius: 5px;
+    background: transparent;
+}
+QMenu::item:selected { color: white; background: #493773; }
+QMenu::item:disabled { color: #9a9bb3; }
+QMenu::separator { height: 1px; margin: 5px 9px; background: #37384a; }
+QMenu::indicator { width: 10px; height: 10px; margin-left: 9px; }
+QMenu::indicator:checked { background: #c8acff; border-radius: 5px; }
+QMenu::indicator:unchecked { background: transparent; }
+QToolTip {
+    color: #f0effc; background-color: #282937;
+    border: 1px solid #494861; padding: 5px;
+}
+#SettingsDialog QLineEdit, #SettingsDialog QPlainTextEdit {
+    padding: 4px 7px;
+    color: #efefff;
+    background: #161722;
+    border-radius: 6px;
+    border: 1px solid #414259;
+    selection-background-color: #594285;
+}
+#SettingsDialog QLineEdit:focus, #SettingsDialog QPlainTextEdit:focus {
+    border-color: #a889ef;
+}
+#SettingsDialog QPushButton {
+    color: #efedff; background: #292b3c;
+    border: 1px solid #454860; border-radius: 6px; padding: 4px 9px;
+}
+#SettingsDialog QPushButton:hover { background: #403458; border-color: #8770bb; }
+#SettingsDialog QPushButton:pressed { background: #523d80; }
+#SettingsDialog QPushButton:default { background: #b79aff; color: #191328; border-color: #b79aff; }
+#SettingsDialog QPushButton:disabled { background: #20212e; color: #85869c; border-color: #303243; }
+#SettingsDialog QTabBar::tab {
+    border: 0; border-radius: 5px; padding: 5px 9px;
+    margin: 1px 3px 3px 0px; color: #c2c3d9; background: #242636;
+}
+#SettingsDialog QTabBar::tab:hover { background: #303248; color: #ffffff; }
+#SettingsDialog QTabBar::tab:selected { color: #ffffff; background: #483670; }
+#SettingsDialog QScrollBar:vertical {
+    background: transparent; width: 10px; margin: 1px;
+}
+#SettingsDialog QScrollBar::handle:vertical {
+    background: #474960; border-radius: 4px; min-height: 28px;
+}
+#SettingsDialog QScrollBar::handle:vertical:hover { background: #927ac2; }
+#SettingsDialog QScrollBar::add-line:vertical, #SettingsDialog QScrollBar::sub-line:vertical { height: 0; }
+#SettingsDialog QScrollBar::add-page:vertical, #SettingsDialog QScrollBar::sub-page:vertical { background: transparent; }

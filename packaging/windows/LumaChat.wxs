@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Luma Chat" Language="1033" Version="$(var.AppVersion)"
+           Manufacturer="Luma Chat contributors" UpgradeCode="{212ACB43-E4CE-450D-BDC8-94B18DA4AFC6}">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited"
+             Description="Luma Chat for Windows x64" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of Luma Chat is already installed." />
+    <Icon Id="LumaIcon.exe" SourceFile="$(var.AppIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="LumaIcon.exe" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/archie294/luma-chat" />
+    <Property Id="INSTALLLEVEL" Value="1" />
+
+    <Property Id="OS_BUILD">
+      <RegistrySearch Id="OSBuild" Root="HKLM" Win64="yes"
+                      Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" />
+    </Property>
+    <Property Id="VC_VERSION">
+      <RegistrySearch Id="VCVersion" Root="HKLM" Win64="yes"
+                      Key="SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" Name="Version" Type="raw" />
+    </Property>
+    <Property Id="VC_RUNTIME">
+      <RegistrySearch Id="VCRuntime" Root="HKLM" Win64="yes"
+                      Key="SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" Name="Installed" Type="raw" />
+    </Property>
+    <Condition Message="Luma Chat requires 64-bit Windows 10 version 1809 or later, or Windows 11.">
+      Installed OR (VersionNT64 AND OS_BUILD &gt;= 17763)
+    </Condition>
+    <Condition Message="Install or update the Microsoft Visual C++ x64 Redistributable, then run setup again. Download it from https://aka.ms/vc14/vc_redist.x64.exe">
+      Installed OR (VC_RUNTIME = "#1" AND VC_VERSION &gt;= "v14.44")
+    </Condition>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="UserPrograms" Name="Programs">
+          <Directory Id="INSTALLFOLDER" Name="Luma Chat">
+            <?include Files.wxi ?>
+          </Directory>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="LumaMenu" Name="Luma Chat">
+          <Component Id="StartMenuEntry" Guid="{56A3336A-47B1-45D7-95A8-A89200F115B3}">
+            <Shortcut Id="StartMenuLink" Name="Luma Chat" Description="Open Luma Chat"
+                      Target="[#LumaExe]" Icon="LumaIcon.exe" WorkingDirectory="INSTALLFOLDER">
+              <ShortcutProperty Key="System.AppUserModel.ID" Value="LumaChat.Desktop" />
+            </Shortcut>
+            <RemoveFolder Id="CleanMenu" On="uninstall" />
+            <RegistryValue Root="HKCU" Key="Software\LumaChat\Installer" Name="StartMenu"
+                           Value="1" Type="integer" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+      <Directory Id="DesktopFolder">
+        <Component Id="DesktopEntry" Guid="{E164E417-1F67-4376-B702-AD221E4702B2}">
+          <Shortcut Id="DesktopLink" Name="Luma Chat Desktop" Description="Open Luma Chat"
+                    Target="[#LumaExe]" Icon="LumaIcon.exe" WorkingDirectory="INSTALLFOLDER">
+            <ShortcutProperty Key="System.AppUserModel.ID" Value="LumaChat.Desktop" />
+          </Shortcut>
+          <RegistryValue Root="HKCU" Key="Software\LumaChat\Installer" Name="Desktop"
+                         Value="1" Type="integer" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </Directory>
+
+    <Feature Id="Luma" Title="Luma Chat" Description="Install Luma Chat and its Start menu shortcut for your Windows account."
+             Level="1" Display="expand" Absent="disallow" AllowAdvertise="no" ConfigurableDirectory="INSTALLFOLDER">
+      <ComponentRef Id="StartMenuEntry" />
+      <?include References.wxi ?>
+    </Feature>
+    <Feature Id="DesktopShortcut" Title="Desktop shortcut" Level="2" AllowAdvertise="no"
+             Description="Add a Luma Chat Desktop shortcut to your desktop.">
+      <ComponentRef Id="DesktopEntry" />
+    </Feature>
+    <UIRef Id="WixUI_FeatureTree" />
+    <UIRef Id="WixUI_ErrorProgressText" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+  </Product>
+</Wix>
