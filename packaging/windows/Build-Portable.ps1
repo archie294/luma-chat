@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $AppDir,
-    [ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version = '1.1.0',
+    [ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version = '1.1.1',
     [string] $OutputDir = (Join-Path $PWD 'dist')
 )
 $ErrorActionPreference = 'Stop'

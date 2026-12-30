@@ -11,7 +11,13 @@ Download the [latest Windows release](https://github.com/archie294/luma-chat/rel
 1. Click **+** to open a channel. Use the folder button to group channels.
 2. Open **Settings → Accounts** for chat sign-in. Use **Authentication** to manage access to pins, polls, predictions and channel points.
 3. Click the pulse icon to open **Activity**. Filter by channel or event type and click an event to open its chat.
-4. In **Essentials**, choose your theme, zoom, timestamps, animations and highlights for moderators and links. Turn on **Advanced settings** to see every page.
+4. In **Essentials**, choose your theme, zoom, timestamps, animations and chat highlights. Turn on **Advanced settings** to see every page.
+
+### Activity and chat highlights
+
+Expand **Settings → Essentials → Activity events** to choose which events appear in your feed. Twitch subscriptions and resubs, single gifts, gift bundles, cheers and raids come from notices received for open channels. Follows require broadcaster or moderator access with Twitch's `moderator:read:followers` permission. Activity shows the events Luma receives while the feed is active and can restore some recent events from chat history.
+
+Moderator messages use teal, links use violet and messages with Bits use gold. You can turn each highlight on or off independently in **Essentials**. A message can show all three colors. The Bits switch recognizes Twitch cheers and messages with a Bits-priced reward. Typing “Cheer100” or wearing a Bits badge won't trigger it. Highlight switches leave your feed and notification settings alone.
 
 The composer shows **Subscribers only** when Twitch reports that your account needs a subscription. Drafts stay editable. Luma keeps its profile separate from Moltorino. Open **Settings → About → Settings folder** to find it.
 

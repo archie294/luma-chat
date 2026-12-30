@@ -1,6 +1,6 @@
 # Build Luma Chat on Windows
 
-The 1.1.0 build uses an x64 Visual Studio 2022 developer shell with MSVC 14.44, the Windows 11 SDK 10.0.26100, CMake 3.24 or newer, Ninja and Git. The application is written in C++23 with Qt 6.10.2 for MSVC x64. Run these commands in PowerShell at the root of the clone.
+The 1.1.1 build uses an x64 Visual Studio 2022 developer shell with MSVC 14.44, the Windows 11 SDK 10.0.26100, CMake 3.24 or newer, Ninja and Git. The application is written in C++23 with Qt 6.10.2 for MSVC x64. Run these commands in PowerShell at the root of the clone.
 
 ## Prepare dependencies
 

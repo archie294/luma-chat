@@ -1971,10 +1971,10 @@ std::pair<MessagePtrMut, HighlightAlert> MessageBuilder::makeIrcMessage(
         builder->flags.set(MessageFlag::FirstMessage);
     }
 
-    if (tags.has("bits"))
+    if (const auto bits = tags.getOrEmpty("bits").toInt(); bits > 0)
     {
         builder->flags.set(MessageFlag::CheerMessage);
-        builder->bits = tags.getOrEmpty("bits").toInt();
+        builder->bits = static_cast<uint32_t>(bits);
     }
 
     // reply threads

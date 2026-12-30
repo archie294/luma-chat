@@ -15,6 +15,7 @@
 #include "providers/twitch/ChannelPointReward.hpp"
 #include "providers/twitch/TwitchAccount.hpp"
 #include "providers/twitch/TwitchChannel.hpp"
+#include "providers/twitch/TwitchGiftNotice.hpp"
 #include "providers/twitch/UserColor.hpp"
 #include "singletons/Settings.hpp"
 #include "util/Helpers.hpp"
@@ -102,7 +103,7 @@ struct Line {
     // badges, only the ones looked up by user id
     QVariantMap tags;
     QString userText;
-    QTime time = QTime::currentTime();
+    QDateTime received = QDateTime::currentDateTime();
 };
 
 MessagePtr build(TwitchChannel &channel, const Line &line)
@@ -113,7 +114,7 @@ MessagePtr build(TwitchChannel &channel, const Line &line)
     const auto type = line.type;
     const auto amount = line.amount;
     const auto highlight = line.highlight;
-    const auto time = line.time;
+    const auto time = line.received.time();
     const auto tags = Communi::TagsRef(line.tags);
 
     const auto name =
@@ -145,11 +146,16 @@ MessagePtr build(TwitchChannel &channel, const Line &line)
     builder.emplace<TextElement>(needsColon ? action + ':' : action,
                                  MessageElementFlag::Text,
                                  MessageColor::System);
-    builder.appendUserText(tags, &channel, user.id, userText,
-                           type == activityfeed::EventType::Paid && amount > 0
-                               ? static_cast<int>(amount)
-                               : 0);
+    const auto bits = type == activityfeed::EventType::Paid && amount > 0
+                          ? static_cast<int>(amount)
+                          : 0;
+    builder.appendUserText(tags, &channel, user.id, userText, bits);
 
+    // Preserve the event identity across asynchronous badge/paint refreshes.
+    builder->serverReceivedTime = line.received;
+    builder->id = tags.getOrEmpty("id");
+    builder->bits = bits;
+    builder->flags.set(MessageFlag::CheerMessage, bits > 0);
     builder->flags.set(MessageFlag::System);
     builder->flags.set(MessageFlag::DoNotTriggerNotification);
     if (highlight != MessageFlag::None)
@@ -334,7 +340,7 @@ void addFollow(TwitchChannel &channel, const QString &id, const QString &login,
     post(channel, {.user = {.id = id, .login = login, .displayName = name},
                    .action = "followed",
                    .type = EventType::Follow,
-                   .time = followedAt.toLocalTime().time()});
+                   .received = followedAt.toLocalTime()});
 }
 
 void addUserNotice(const Communi::IrcMessage &message, TwitchChannel &channel)
@@ -346,13 +352,15 @@ void addUserNotice(const Communi::IrcMessage &message, TwitchChannel &channel)
     }
 
     const auto kind = tags.getOrEmpty("msg-id");
+    const auto gift =
+        giftNotice(kind, tags.getOrEmpty("msg-param-community-gift-id"));
     ActivityUser user{
         .id = tags.getOrEmpty("user-id"),
         .login = tags.getOrEmpty("login"),
         .displayName = tags.getOrEmpty("display-name"),
         .color = QColor::fromString(tags.getOrEmpty("color")),
     };
-    if (user.id == ANONYMOUS_GIFTER_ID)
+    if (isAnonymousGift(kind, user.id))
     {
         user.displayName = "An anonymous user";
     }
@@ -379,20 +387,16 @@ void addUserNotice(const Communi::IrcMessage &message, TwitchChannel &channel)
             }
         }
     }
-    else if (kind == "subgift")
+    else if (gift == GiftNotice::Single)
     {
-        // Gift bombs send one submysterygift and then a subgift per
-        // recipient, which would flood the feed
-        if (tags.get("msg-param-community-gift-id").has_value())
-        {
-            return;
-        }
         type = EventType::GiftSub;
         action = systemMessageAction(tags, user);
         if (action.isEmpty())
         {
-            const auto recipient =
+            auto recipient =
                 tags.getOrEmpty("msg-param-recipient-display-name");
+            if (recipient.isEmpty())
+                recipient = tags.getOrEmpty("msg-param-recipient-user-name");
             const auto months =
                 tags.getOrEmpty("msg-param-gift-months").toInt();
             action =
@@ -402,7 +406,7 @@ void addUserNotice(const Communi::IrcMessage &message, TwitchChannel &channel)
                     : QString("gifted a %1 sub to %2").arg(plan, recipient);
         }
     }
-    else if (kind == "submysterygift")
+    else if (gift == GiftNotice::Bundle)
     {
         type = EventType::GiftSub;
         action = systemMessageAction(tags, user);
@@ -459,6 +463,7 @@ void addUserNotice(const Communi::IrcMessage &message, TwitchChannel &channel)
                                                     : MessageFlag::Subscription,
              .tags = tags.raw(),
              .userText = message.parameters().value(1),
+             .received = calculateMessageTime(&message),
          });
 }
 
@@ -488,6 +493,7 @@ void addCheer(const Communi::IrcPrivateMessage &message, TwitchChannel &channel)
              .amount = static_cast<double>(bits),
              .tags = tags.raw(),
              .userText = message.content(),
+             .received = calculateMessageTime(&message),
          });
 }
 

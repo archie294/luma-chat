@@ -2,14 +2,18 @@
 
 #pragma once
 
+#include "messages/LumaHighlights.hpp"
 #include "singletons/Settings.hpp"
 #include "singletons/Theme.hpp"
+#include "widgets/LumaEventOptions.hpp"
 #include "widgets/helper/SettingsTheme.hpp"
 #include "widgets/settingspages/GeneralPageView.hpp"
 #include "widgets/settingspages/SettingsPage.hpp"
 
+#include <QGridLayout>
 #include <QScrollArea>
 #include <QSignalBlocker>
+#include <QToolButton>
 
 namespace chatterino {
 
@@ -17,8 +21,9 @@ namespace chatterino {
 class LumaSwitch final : public QCheckBox
 {
 public:
-    LumaSwitch(const QString &label, BoolSetting &setting)
+    LumaSwitch(const QString &label, BoolSetting &setting, QColor marker = {})
         : QCheckBox(label)
+        , marker_(marker)
     {
         this->setCursor(Qt::PointingHandCursor);
         this->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -31,7 +36,7 @@ public:
 
     QSize sizeHint() const override
     {
-        return {this->fontMetrics().horizontalAdvance(this->text()) + 56,
+        return {this->fontMetrics().horizontalAdvance(this->text()) + (marker_.isValid() ? 76 : 56),
                 std::max(32, this->fontMetrics().height() + 10)};
     }
 
@@ -49,10 +54,20 @@ protected:
         const auto area = this->rect();
         const QRectF track(area.width() - 39, (area.height() - 20) / 2, 36, 20);
         painter.setPen(this->underMouse() ? colors.accent : colors.text);
-        painter.drawText(area.adjusted(0, 0, -46, 0),
+        painter.drawText(area.adjusted(0, 0, marker_.isValid() ? -68 : -46, 0),
                          Qt::AlignLeft | Qt::AlignVCenter, this->text());
+        if (this->marker_.isValid())
+        {
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(this->marker_);
+            painter.setOpacity(this->isChecked() ? 1.0 : 0.35);
+            painter.drawRoundedRect(QRectF(track.left() - 18, track.center().y() - 7,
+                                            5, 14), 2.5, 2.5);
+            painter.setOpacity(1);
+        }
         if (this->hasFocus())
         {
+            painter.setBrush(Qt::NoBrush);
             painter.setPen(colors.accent);
             painter.drawRoundedRect(track.adjusted(-2, -2, 2, 2), 12, 12);
         }
@@ -65,6 +80,7 @@ protected:
     }
 
 private:
+    QColor marker_;
     pajlada::Signals::SignalHolder connections_;
 };
 
@@ -87,10 +103,13 @@ public:
         auto &settings = *getSettings();
         auto *chat = this->section(layout, "Chat");
         this->addSwitch(chat, "Show activity feed", settings.lumaActivityFeed);
+        this->addEventOptions(chat);
         this->addSwitch(chat, "Highlight messages from moderators",
-                        settings.lumaHighlightMods, "mods mod");
+                        settings.lumaHighlightMods, "mods mod", LUMA_MOD.accent);
         this->addSwitch(chat, "Highlight messages with links",
-                        settings.lumaHighlightLinks, "URLs");
+                        settings.lumaHighlightLinks, "URLs", LUMA_LINK.accent);
+        this->addSwitch(chat, "Highlight messages with Bits",
+                        settings.lumaHighlightBits, "cheers cheermotes power-ups", LUMA_BITS.accent);
         this->addSwitch(chat, "Show timestamps", settings.showTimestamps);
 
         layout->addSpacing(4);
@@ -149,6 +168,8 @@ public:
     {
         const bool showAll = query.isEmpty() ||
                              QStringLiteral("Essentials").contains(query, Qt::CaseInsensitive);
+        const bool findEvents = !showAll && this->eventKeywords_.contains(query, Qt::CaseInsensitive);
+        this->eventButton_->setChecked(findEvents || this->eventsExpanded_);
         bool matched = false;
         for (const auto &group : this->groups_)
         {
@@ -178,6 +199,57 @@ private:
         std::vector<Item> items;
     };
     std::vector<Section> groups_;
+    QToolButton *eventButton_ = nullptr;
+    QString eventKeywords_ = "Activity events";
+    bool eventsExpanded_ = false;
+
+    void addEventOptions(QVBoxLayout *rows)
+    {
+        auto *panel = new QWidget;
+        auto *stack = new QVBoxLayout(panel);
+        stack->setContentsMargins(0, 0, 0, 0);
+        stack->setSpacing(4);
+        this->eventButton_ = new QToolButton;
+        auto *button = this->eventButton_;
+        button->setCheckable(true);
+        button->setText("Activity events");
+        button->setAutoRaise(true);
+        button->setCursor(Qt::PointingHandCursor);
+        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        button->setArrowType(Qt::RightArrow);
+        button->setStyleSheet("QToolButton { color:#cdb5ff; background:transparent; border:0;"
+                              " padding:3px 5px; border-radius:5px; }"
+                              "QToolButton:hover, QToolButton:focus { background:#352b48; }");
+        stack->addWidget(button, 0, Qt::AlignLeft);
+        auto *options = new QWidget;
+        auto *grid = new QGridLayout(options);
+        grid->setContentsMargins(10, 0, 0, 6);
+        grid->setHorizontalSpacing(22);
+        grid->setVerticalSpacing(2);
+        int index = 0;
+        for (const auto &option : LUMA_EVENTS)
+        {
+            auto *toggle = new LumaSwitch(tr(option.label), getSettings()->*option.setting);
+            this->eventKeywords_ += QStringLiteral(" %1 %2").arg(option.label, option.keywords);
+            if (option.icon == LumaEventIcon::Heart)
+            {
+                toggle->setToolTip(tr("Twitch requires a broadcaster or moderator account with follower access."));
+            }
+            grid->addWidget(toggle, index / 2, index % 2);
+            ++index;
+        }
+        options->hide();
+        stack->addWidget(options);
+        connect(button, &QToolButton::toggled, options, [button, options](bool open) {
+            button->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
+            options->setVisible(open);
+        });
+        connect(button, &QToolButton::clicked, this, [this](bool open) {
+            this->eventsExpanded_ = open;
+        });
+        rows->addWidget(panel);
+        this->groups_.back().items.push_back({panel, this->eventKeywords_});
+    }
 
     QVBoxLayout *section(QVBoxLayout *layout, const QString &name)
     {
@@ -197,9 +269,9 @@ private:
     }
 
     void addSwitch(QVBoxLayout *rows, const QString &label, BoolSetting &setting,
-                   const QString &keywords = {})
+                   const QString &keywords = {}, QColor marker = {})
     {
-        auto *toggle = new LumaSwitch(label, setting);
+        auto *toggle = new LumaSwitch(label, setting, marker);
         rows->addWidget(toggle);
         this->groups_.back().items.push_back({toggle, label + " " + keywords});
     }

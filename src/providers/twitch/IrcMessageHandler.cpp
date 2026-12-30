@@ -23,6 +23,7 @@
 #include "providers/twitch/TwitchAccount.hpp"
 #include "providers/twitch/TwitchAccountManager.hpp"
 #include "providers/twitch/TwitchChannel.hpp"
+#include "providers/twitch/TwitchGiftNotice.hpp"
 #include "providers/twitch/TwitchHelpers.hpp"
 #include "providers/twitch/TwitchIrc.hpp"
 #include "providers/twitch/TwitchIrcServer.hpp"
@@ -129,6 +130,15 @@ const QSet<QString> SUB_MESSAGE_TYPES{
 void addRecordedUserNotice(MessageSink &sink, TwitchChannel *channel,
                            const MessagePtr &message, Communi::TagsRef tags)
 {
+    // Keep the notice type for history restores without parsing translated
+    // Twitch text, changing the chat message or hiding individual recipients.
+    const auto gift = activityfeed::giftNotice(
+        tags.getOrEmpty("msg-id"), tags.getOrEmpty("msg-param-community-gift-id"));
+    if (gift == activityfeed::GiftNotice::Recipient)
+        message->flags.set(MessageFlag::GiftSubRecipient);
+    else if (gift != activityfeed::GiftNotice::None)
+        message->flags.set(MessageFlag::GiftSub);
+
     recording::deliverLive(
         message,
         [&] {
@@ -1016,11 +1026,11 @@ void IrcMessageHandler::parseUserNoticeMessageInto(Communi::IrcMessage *message,
 
         if (msgType == "bitsbadgetier")
         {
-            messageText =
-                QString("%1 just earned a new %2 Bits badge!")
-                    .arg(tags.getOrEmpty("display-name"),
-                         kFormatNumbers(
-                             tags.getOrEmpty("msg-param-threshold").toInt()));
+            const int threshold = tags.getOrEmpty("msg-param-threshold").toInt();
+            messageText = QString("%1 just earned a new %2 Bits badge!")
+                              .arg(tags.getOrEmpty("display-name"),
+                                   threshold < 1000 ? QString::number(threshold)
+                                                    : kFormatNumbers(threshold));
         }
         else if (msgType == "announcement")
         {

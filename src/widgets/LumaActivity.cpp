@@ -6,6 +6,7 @@
 #include "providers/twitch/ActivityChannel.hpp"
 #include "singletons/Settings.hpp"
 #include "singletons/WindowManager.hpp"
+#include "widgets/LumaEventOptions.hpp"
 #include "widgets/Notebook.hpp"
 #include "widgets/Window.hpp"
 #include "widgets/splits/Split.hpp"
@@ -24,6 +25,7 @@
 #include <QRegularExpression>
 #include <QResizeEvent>
 #include <QScrollBar>
+#include <QSet>
 #include <QStyledItemDelegate>
 #include <QTextLayout>
 #include <QTimer>
@@ -59,7 +61,7 @@ using activityfeed::EventType;
 constexpr int MaxEvents = 80;
 constexpr int HistoryLength = 120;
 enum Roles { Kind = Qt::UserRole, Room, When, Key, Actor, Summary, Symbol };
-enum class Glyph { Star, Gift, Gem, Raid, Heart, Chat, Reward, Milestone, Share, Notice };
+using Glyph = LumaEventIcon;
 
 struct EventStyle {
     QString title;
@@ -88,7 +90,7 @@ QColor eventColor(Glyph icon)
     {
         case Glyph::Star: return QColor("#c2a4ff");
         case Glyph::Gift: return QColor("#ff9fc4");
-        case Glyph::Gem: return QColor("#60dfbe");
+        case Glyph::Gem: return QColor("#ffcd56");
         case Glyph::Raid: return QColor("#ffac73");
         case Glyph::Heart: return QColor("#ff89a7");
         case Glyph::Chat: return QColor("#78c9ff");
@@ -153,12 +155,16 @@ Preview previewFor(const Message &message, const QString &text, EventStyle style
                                              QRegularExpression::CaseInsensitiveOption);
         static const QRegularExpression to(R"(\bsub to ([\p{L}\p{N}_-]+))",
                                           QRegularExpression::CaseInsensitiveOption);
+        static const QRegularExpression duration(R"(\b(\d+)\s+months?\s+of\b)",
+                                                QRegularExpression::CaseInsensitiveOption);
         const auto gifts = count.match(action).captured(1);
         const auto recipient = to.match(action).captured(1);
-        if (!recipient.isEmpty())
-            action = "Gifted a sub to " + recipient;
-        else if (!gifts.isEmpty())
+        const auto months = duration.match(action).captured(1);
+        if (!gifts.isEmpty())
             action = gifts == "1" ? QString("Gifted a sub") : "Gifted " + gifts + " subs";
+        else if (!recipient.isEmpty())
+            action = months.isEmpty() ? "Gifted a sub to " + recipient
+                                      : "Gifted " + months + " months to " + recipient;
         else
             action = action.section('!', 0, 0);
     }
@@ -618,16 +624,24 @@ private:
         auto *all = add(tr("All events"), -1);
         QObject::connect(this->activeType_, &QToolButton::clicked, all, &QAction::trigger);
         menu->addSeparator();
-        add(tr("Subscriptions"), static_cast<int>(Glyph::Star));
-        add(tr("Gift subs"), static_cast<int>(Glyph::Gift));
-        add(tr("Cheers and support"), static_cast<int>(Glyph::Gem));
-        add(tr("Raids"), static_cast<int>(Glyph::Raid));
-        add(tr("Follows"), static_cast<int>(Glyph::Heart));
-        add(tr("First chats"), static_cast<int>(Glyph::Chat));
-        add(tr("Rewards"), static_cast<int>(Glyph::Reward));
-        add(tr("Milestones"), static_cast<int>(Glyph::Milestone));
-        add(tr("Announcements"), static_cast<int>(Glyph::Notice));
-        add(tr("Shares"), static_cast<int>(Glyph::Share));
+        for (const auto &option : LUMA_EVENTS)
+        {
+            const int type = static_cast<int>(option.icon);
+            auto *action = add(tr(option.label), type);
+            auto &setting = getSettings()->*option.setting;
+            setting.connect([this, action, type, all](bool enabled) {
+                action->setVisible(enabled);
+                if (enabled)
+                    this->hiddenTypes_.remove(type);
+                else
+                    this->hiddenTypes_.insert(type);
+                if (!enabled && this->eventType_ == type)
+                    all->trigger();
+                // The initial settings callbacks run before the list exists.
+                else if (this->list_)
+                    this->filterItems();
+            }, this->settings_);
+        }
         return button;
     }
 
@@ -707,6 +721,11 @@ private:
                 }));
             this->sources_.emplace_back(source->messageReplaced.connect(
                 [this, room](size_t, const MessagePtr &before, const MessagePtr &after) {
+                    // A chat-side cosmetic refresh can refer to the same IRC ID
+                    // as a live event. The feed owns that row and refreshes it.
+                    if (!after->flags.has(MessageFlag::Disabled) &&
+                        this->liveNotices_[room].contains(messageKey(before)))
+                        return;
                     if (this->remove(before))
                     {
                         this->receiveChat(after, room, true);
@@ -730,22 +749,25 @@ private:
     void receiveChat(const MessagePtr &message, const QString &room, bool history)
     {
         const auto flags = message->flags;
+        // Twitch sends one gift notice for every recipient in a bundle.
+        // Only its summary belongs on the timeline, including after reopen.
+        if (flags.has(MessageFlag::GiftSubRecipient))
+            return;
         if (flags.has(MessageFlag::Announcement))
         {
             this->append(message, room, {"Announcement", Glyph::Notice});
         }
-        else if (flags.has(MessageFlag::FirstMessage))
-        {
-            this->append(message, room, {"First chat", Glyph::Chat});
-        }
-        else if (flags.has(MessageFlag::Subscription) ||
+        else if (flags.has(MessageFlag::GiftSub) ||
+                 flags.has(MessageFlag::Subscription) ||
                  flags.has(MessageFlag::CheerMessage) ||
                  flags.has(MessageFlag::RedeemedChannelPointReward) ||
                  flags.has(MessageFlag::WatchStreak))
         {
-            // The live feed already handles these notices, with its own IDs
-            // and text. Remember the chat side of each event so restoring a
-            // snapshot on reopen doesn't replay it or expand a gift bundle.
+            // Never attribute shared-chat payments to the mirrored channel.
+            if (flags.has(MessageFlag::SharedMessage))
+                return;
+            // The live feed handles these notices, including those without
+            // IRC IDs. A first chat can also be a cheer or a subscription.
             auto &seen = this->liveNotices_[room];
             const auto key = messageKey(message);
             if (!history)
@@ -757,7 +779,9 @@ private:
             }
             if (seen.contains(key))
                 return;
-            if (flags.has(MessageFlag::Subscription))
+            if (flags.has(MessageFlag::GiftSub))
+                this->append(message, room, eventStyle(EventType::GiftSub));
+            else if (flags.has(MessageFlag::Subscription))
                 this->append(message, room, eventStyle(EventType::Sub));
             else if (flags.has(MessageFlag::CheerMessage))
                 this->append(message, room, {"Cheer", Glyph::Gem});
@@ -765,6 +789,10 @@ private:
                 this->append(message, room, eventStyle(EventType::Redemption));
             else if (flags.has(MessageFlag::WatchStreak))
                 this->append(message, room, eventStyle(EventType::Milestone));
+        }
+        else if (flags.has(MessageFlag::FirstMessage))
+        {
+            this->append(message, room, {"First chat", Glyph::Chat});
         }
     }
 
@@ -871,9 +899,10 @@ private:
         for (int i = 0; i < this->list_->count(); ++i)
         {
             auto *row = this->list_->item(i);
-            const bool visible = (room.isEmpty() || row->data(Room).toString() == room) &&
-                                 (this->eventType_ < 0 ||
-                                  row->data(Symbol).toInt() == this->eventType_);
+            const int type = row->data(Symbol).toInt();
+            const bool visible = !this->hiddenTypes_.contains(type) &&
+                                 (room.isEmpty() || row->data(Room).toString() == room) &&
+                                 (this->eventType_ < 0 || type == this->eventType_);
             row->setHidden(!visible);
             shown += visible;
         }
@@ -886,6 +915,15 @@ private:
             this->emptyHint_->setText(
                 filtered ? tr("Try another filter or wait for new activity.")
                          : tr("Recent events from your open channels will appear here."));
+            if (this->hiddenTypes_.size() == std::size(LUMA_EVENTS))
+            {
+                this->emptyTitle_->setText(tr("All events are hidden"));
+                this->emptyHint_->setText(tr("Choose activity events in Settings → Essentials."));
+            }
+            else if (this->eventType_ == static_cast<int>(Glyph::Heart))
+            {
+                this->emptyHint_->setText(tr("Twitch follows require an authorized broadcaster or moderator account."));
+            }
         }
         this->empty_->setVisible(shown == 0);
     }
@@ -919,6 +957,7 @@ private:
 
     QToolButton *activeType_ = nullptr;
     int eventType_ = -1;
+    QSet<int> hiddenTypes_;
     QLabel *emptyTitle_ = nullptr;
     QLabel *emptyHint_ = nullptr;
     QHash<QString, QStringList> liveNotices_;

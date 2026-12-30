@@ -27,6 +27,7 @@
 #include <QThread>
 
 #include <algorithm>
+#include <array>
 #include <limits>
 #include <optional>
 #include <utility>
@@ -759,38 +760,57 @@ void MessageLayout::updateBuffer(QPixmap *buffer,
     const bool allowMarks =
         ctx.preferences.showHighlights && !this->message_->autoModReview &&
         !this->flags.has(MessageLayoutFlag::IgnoreHighlights);
-    const bool mod = allowMarks && getSettings()->lumaHighlightMods &&
-                     isLumaModeratorMessage(*this->message_);
-    const bool link = allowMarks && getSettings()->lumaHighlightLinks &&
-                      isLumaLinkMessage(*this->message_);
-    const QColor modAccent(76, 220, 177);
-    const QColor linkAccent(160, 146, 255);
-    if ((mod || link) && backgroundColor == rowBackground)
+    std::array<LumaHighlightStyle, 3> marks;
+    int count = 0;
+    if (allowMarks)
     {
-        auto tint = mod ? modAccent : linkAccent;
-        tint.setAlpha(mod ? 32 : 39);
-        backgroundColor = blendThemeHighlight(backgroundColor, tint,
-                                              ctx.highlightOpacityAdjustment);
+        const auto &settings = *getSettings();
+        if (settings.lumaHighlightBits && isLumaBitsMessage(*this->message_))
+            marks[count++] = LUMA_BITS;
+        if (settings.lumaHighlightMods && isLumaModeratorMessage(*this->message_))
+            marks[count++] = LUMA_MOD;
+        if (settings.lumaHighlightLinks && isLumaLinkMessage(*this->message_))
+            marks[count++] = LUMA_LINK;
     }
 
-    painter.fillRect(buffer->rect(), backgroundColor);
-    if (mod || link)
+    const auto size = buffer->deviceIndependentSize();
+    const bool light = rowBackground.lightness() > 145;
+    if (count && backgroundColor == rowBackground)
     {
-        const qreal width = std::max(2.0, 3.0 * this->scale_);
-        const qreal height = buffer->deviceIndependentSize().height();
-        const qreal inset = std::min(height / 4, 2.0 * this->scale_);
-        const qreal middle = height / 2;
-        if (mod)
+        // Spread overlapping colors across the row instead of stacking
+        // translucent fills that would wash out the text.
+        QLinearGradient gradient(0, 0, size.width(), 0);
+        auto tint = [&](int index, int alpha) {
+            auto color = QColor::fromRgb(marks[index].tint);
+            color.setAlpha(light ? alpha * 4 / 5 : alpha);
+            return blendThemeHighlight(rowBackground, color, ctx.highlightOpacityAdjustment);
+        };
+        for (int i = 0; i < count; ++i)
+            gradient.setColorAt(0.82 * i / std::max(1, count - 1), tint(i, 77 - i * 8));
+        gradient.setColorAt(1, tint(count - 1, 46));
+        painter.fillRect(QRectF(QPointF(), size), gradient);
+    }
+    else
+    {
+        painter.fillRect(buffer->rect(), backgroundColor);
+    }
+    if (count)
+    {
+        // Stay inside the eight-pixel chat gutter at every zoom level.
+        const qreal width = 5.0 * this->scale_;
+        const qreal inset = std::min(size.height() / 6, 1.5 * this->scale_);
+        const qreal segment = (size.height() - 2 * inset) / count;
+        painter.save();
+        painter.setPen(Qt::NoPen);
+        painter.setRenderHint(QPainter::Antialiasing);
+        for (int i = 0; i < count; ++i)
         {
-            const qreal bottom = link ? middle : height - inset;
-            painter.fillRect(QRectF(0, inset, width, bottom - inset), modAccent);
+            painter.setBrush(QColor::fromRgb(light ? marks[i].lightAccent : marks[i].accent));
+            const QRectF bar(this->scale_, inset + i * segment, width,
+                             segment - (i + 1 < count ? this->scale_ : 0));
+            painter.drawRoundedRect(bar, width * 0.35, width * 0.35);
         }
-        if (link)
-        {
-            const qreal top = mod ? middle : inset;
-            painter.fillRect(QRectF(0, top, width, height - inset - top),
-                             linkAccent);
-        }
+        painter.restore();
     }
     if (ctx.preferences.showHighlights && this->message_->autoModReview)
     {

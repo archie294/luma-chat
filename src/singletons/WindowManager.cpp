@@ -286,6 +286,7 @@ WindowManager::WindowManager(const Args &appArgs_, const Paths &paths,
     this->invalidateChannelViewBuffersListener.add(settings.alternateMessages);
     this->invalidateChannelViewBuffersListener.add(settings.lumaHighlightMods);
     this->invalidateChannelViewBuffersListener.add(settings.lumaHighlightLinks);
+    this->invalidateChannelViewBuffersListener.add(settings.lumaHighlightBits);
     this->invalidateChannelViewBuffersListener.add(settings.separateMessages);
     this->invalidateChannelViewBuffersListener.add(settings.fadeMessageHistory);
     this->invalidateChannelViewBuffersListener.add(

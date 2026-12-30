@@ -236,8 +236,19 @@ public:
     };
     BoolSetting lumaAdvancedSettings{"/luma/advancedSettings", false};
     BoolSetting lumaActivityFeed{"/luma/activityFeed", true};
+    BoolSetting lumaShowSubs{"/luma/events/subscriptions", true};
+    BoolSetting lumaShowGifts{"/luma/events/gifts", true};
+    BoolSetting lumaShowFollows{"/luma/events/follows", true};
+    BoolSetting lumaShowCheers{"/luma/events/support", true};
+    BoolSetting lumaShowRaids{"/luma/events/raids", true};
+    BoolSetting lumaShowFirstChats{"/luma/events/firstChats", true};
+    BoolSetting lumaShowRewards{"/luma/events/rewards", true};
+    BoolSetting lumaShowMilestones{"/luma/events/milestones", true};
+    BoolSetting lumaShowAnnouncements{"/luma/events/announcements", true};
+    BoolSetting lumaShowShares{"/luma/events/shares", true};
     BoolSetting lumaHighlightMods{"/luma/highlightMods", true};
     BoolSetting lumaHighlightLinks{"/luma/highlightLinks", true};
+    BoolSetting lumaHighlightBits{"/luma/highlightBits", true};
     BoolSetting animationsWhenFocused = {
         "/appearance/enableAnimationsWhenFocused", true};
     BoolSetting hideMessageTimestampsWhenLive = {

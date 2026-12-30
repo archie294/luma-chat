@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)] [string] $Package,
     [Parameter(Mandatory)] [string] $AppDir,
-    [string] $Version = '1.1.0',
+    [string] $Version = '1.1.1',
     [string] $WorkDir = (Join-Path $PWD 'build\installer-check'),
     [string] $WixBin = $(if ($env:WIX) { Join-Path $env:WIX 'bin' })
 )

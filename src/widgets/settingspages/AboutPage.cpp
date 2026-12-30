@@ -139,9 +139,9 @@ QWidget *makeOverview()
 
     auto *notes = section(QObject::tr("What’s new in Luma Chat"));
     for (const auto &item : {
-             QObject::tr("Check for new releases and update Luma right here in About."),
-             QObject::tr("See download progress and install when you’re ready to close chat."),
-             QObject::tr("Luma verifies each download against the SHA-256 digest on GitHub.")})
+             QObject::tr("Spot moderators in teal, links in violet and Bits in gold."),
+             QObject::tr("Choose which events appear in Activity under Settings → Essentials."),
+             QObject::tr("Gift bundles appear as a single event, including anonymous gifts.")})
     {
         auto *line = new QLabel(QStringLiteral("•  ") + item);
         line->setWordWrap(true);

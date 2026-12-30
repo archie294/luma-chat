@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)] [string] $AppDir,
     [ValidateSet('MSI','Inno')] [string] $Format = 'MSI',
-    [ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version = '1.1.0',
+    [ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version = '1.1.1',
     [string] $OutputDir = (Join-Path $PWD 'dist'),
     [string] $WorkDir = (Join-Path $PWD 'build\installer'),
     [string] $WixBin = $(if ($env:WIX) { Join-Path $env:WIX 'bin' }),

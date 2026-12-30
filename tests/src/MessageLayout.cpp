@@ -124,6 +124,39 @@ TEST(LumaHighlights, LinksOnlyInTheSendersMessage)
     EXPECT_FALSE(isLumaLinkMessage(message));
 }
 
+TEST(LumaHighlights, BitsRequireContributionMetadata)
+{
+    Message message;
+    message.messageText = "Cheer100";
+    message.twitchBadges.emplace_back("bits", "100");
+    EXPECT_FALSE(isLumaBitsMessage(message));
+    message.flags.set(MessageFlag::CheerMessage);
+    EXPECT_FALSE(isLumaBitsMessage(message));
+    message.bits = 100;
+    EXPECT_TRUE(isLumaBitsMessage(message));  // Anonymous cheer
+    message.loginName = "example";
+    EXPECT_TRUE(isLumaBitsMessage(message));
+    message.flags.set(MessageFlag::Disabled);
+    EXPECT_FALSE(isLumaBitsMessage(message));
+    message.flags.set(MessageFlag::Disabled, false);
+    message.flags.set(MessageFlag::System);
+    EXPECT_FALSE(isLumaBitsMessage(message));
+}
+
+TEST(LumaHighlights, DistinguishesBitsRewardsFromChannelPoints)
+{
+    Message message;
+    message.loginName = "example";
+    message.reward = std::make_shared<ChannelPointReward>(QJsonObject{
+        {"reward", QJsonObject{{"pricing_type", "BITS"}, {"bits_cost", 25}}}});
+    EXPECT_TRUE(isLumaBitsMessage(message));
+    message.reward->cost = 0;
+    EXPECT_FALSE(isLumaBitsMessage(message));
+    message.reward->cost = 25;
+    message.reward->isBits = false;
+    EXPECT_FALSE(isLumaBitsMessage(message));
+}
+
 TEST(TextElement, BasicCase)
 {
     auto test = MessageLayoutTest("abc");

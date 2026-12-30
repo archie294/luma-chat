@@ -1,4 +1,4 @@
-Luma Chat 1.1.0  |  Windows x64
+Luma Chat 1.1.1  |  Windows x64
 
 Luma Chat is an independent native desktop chat client maintained by archie294.
 Source and issues are available at

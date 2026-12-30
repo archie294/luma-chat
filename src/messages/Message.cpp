@@ -24,13 +24,17 @@ using namespace literals;
 
 namespace {
 
+bool isLumaVisibleChat(const Message &message)
+{
+    return message.flags.hasNone(MessageFlag::System, MessageFlag::Disabled,
+                                 MessageFlag::ModerationAction, MessageFlag::AutoMod,
+                                 MessageFlag::Timeout, MessageFlag::ConnectionNotice);
+}
+
 bool isLumaChatRow(const Message &message)
 {
     return (!message.loginName.isEmpty() || !message.displayName.isEmpty()) &&
-           message.flags.hasNone(MessageFlag::System, MessageFlag::Disabled,
-                                 MessageFlag::ModerationAction,
-                                 MessageFlag::AutoMod, MessageFlag::Timeout,
-                                 MessageFlag::ConnectionNotice);
+           isLumaVisibleChat(message);
 }
 
 bool isDigit(QChar c)
@@ -102,6 +106,16 @@ bool isLumaModeratorMessage(const Message &message)
     return hasModerator(message.twitchBadges) ||
            (message.sharedChatSourceBadges &&
             hasModerator(*message.sharedChatSourceBadges));
+}
+
+bool isLumaBitsMessage(const Message &message)
+{
+    // A typed cheermote, a Bits badge or a reward paid in points isn't a
+    // contribution. Anonymous cheers can have no display name.
+    const bool cheer = message.bits > 0 && message.flags.has(MessageFlag::CheerMessage);
+    const bool paidReward = message.reward && message.reward->isBits &&
+                            message.reward->cost > 0;
+    return (cheer || paidReward) && isLumaVisibleChat(message);
 }
 
 bool isLumaLinkMessage(const Message &message)

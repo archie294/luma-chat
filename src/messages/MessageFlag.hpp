@@ -87,6 +87,10 @@ enum class MessageFlag : std::int64_t {
     ExtendedClientNonce = (1LL << 51),
     /// "joined channel", "Server connection timed out, reconnecting", etc.
     ConnectionNotice = (1LL << 52),
+    /// A standalone gift or the summary of a community gift.
+    GiftSub = (1LL << 53),
+    /// One recipient of a gift already represented by its community summary.
+    GiftSubRecipient = (1LL << 54),
 };
 using MessageFlags = FlagsEnum<MessageFlag>;
 
