@@ -17,6 +17,7 @@
 #    include <QTemporaryDir>
 #    include <QtCore/private/qzipreader_p.h>
 #    include <QtCore/qt_windows.h>
+#    include <winver.h>
 
 namespace chatterino {
 namespace {
@@ -57,6 +58,38 @@ bool validStage(const QString &name)
 {
     static const QRegularExpression pattern(R"(^\.luma-update-[a-zA-Z0-9]{6}$)");
     return pattern.match(name).hasMatch();
+}
+
+// Catch a wrong or mislabeled release before running its update handler.
+// The SHA-256 check on the downloaded archive is still required.
+bool matchesRelease(const QString &path, const QString &version)
+{
+    const auto native = QDir::toNativeSeparators(path).toStdWString();
+    DWORD unused = 0;
+    const DWORD size = GetFileVersionInfoSizeW(native.c_str(), &unused);
+    if (size == 0 || size > 1024 * 1024)
+    {
+        return false;
+    }
+    QByteArray data(static_cast<qsizetype>(size), Qt::Uninitialized);
+    if (!GetFileVersionInfoW(native.c_str(), 0, size, data.data()))
+    {
+        return false;
+    }
+    auto value = [&](const wchar_t *key) {
+        void *raw = nullptr;
+        UINT length = 0;
+        if (!VerQueryValueW(data.constData(), key, &raw, &length) ||
+            !raw || !length)
+        {
+            return QString{};
+        }
+        return QString::fromWCharArray(static_cast<const wchar_t *>(raw),
+                                       length - 1);
+    };
+    return value(L"\\StringFileInfo\\040904b0\\ProductName") == "Luma Chat" &&
+           value(L"\\StringFileInfo\\040904b0\\OriginalFilename") == EXE &&
+           value(L"\\StringFileInfo\\040904b0\\ProductVersion") == version;
 }
 
 bool regularPath(const QString &path, bool directory)
@@ -219,6 +252,12 @@ bool startLumaFolderUpdate(const QString &archive, const QString &version,
         error = "Could not unpack the update. Check available space and folder permissions.";
         return false;
     }
+    if (!matchesRelease(stage.filePath(EXE), version))
+    {
+        error = "This package does not contain the expected Luma Chat version. "
+                "Your current version is unchanged.";
+        return false;
+    }
 
     // Keep the original running until the staged build has verified its own
     // version and opened a handle to this exact process, avoiding PID reuse.
@@ -233,9 +272,23 @@ bool startLumaFolderUpdate(const QString &archive, const QString &version,
     const auto cleanup = qScopeGuard([ready] { CloseHandle(ready); });
     const QStringList args{"--apply-luma-update",
                            QString::number(QCoreApplication::applicationPid()), version};
-    if (existing ||
-        !QProcess::startDetached(stage.filePath(EXE), args, stage.path()) ||
-        WaitForSingleObject(ready, 15000) != WAIT_OBJECT_0)
+    QProcess candidate;
+    candidate.setProgram(stage.filePath(EXE));
+    candidate.setArguments(args);
+    candidate.setWorkingDirectory(stage.path());
+    if (existing)
+    {
+        error = "An update is already in progress. Try again later.";
+        return false;
+    }
+    if (!candidate.startDetached())
+    {
+        error = QStringLiteral("Windows could not start the update. %1 "
+                               "Your current version is unchanged.")
+                    .arg(candidate.errorString());
+        return false;
+    }
+    if (WaitForSingleObject(ready, 15000) != WAIT_OBJECT_0)
     {
         error = "The new Luma build could not start. Your current version is unchanged.";
         return false;
