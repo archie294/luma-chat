@@ -6,7 +6,7 @@
 
 ## Getting started
 
-Run `Luma-Chat-1.0.0-x64.msi` on 64-bit Windows 10 version 1809 or later, including Windows 11. The installer installs for the current user and adds a Start menu shortcut. The desktop shortcut is optional. Setup requires the [Microsoft Visual C++ x64 runtime](https://aka.ms/vc14/vc_redist.x64.exe) version 14.44 or newer. Some embedded views also use [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/).
+Download the [latest Windows release](https://github.com/archie294/luma-chat/releases/latest). For a new installation, run the x64 MSI on 64-bit Windows 10 version 1809 or later, including Windows 11. It installs for the current user and adds a Start menu shortcut. The desktop shortcut is optional. Setup requires the [Microsoft Visual C++ x64 runtime](https://aka.ms/vc14/vc_redist.x64.exe) version 14.44 or newer. Some embedded views also use [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/).
 
 1. Click **+** to open a channel. Use the folder button to group channels.
 2. Open **Settings → Accounts** for chat sign-in. Use **Authentication** to manage access to pins, polls, predictions and channel points.
@@ -17,7 +17,13 @@ The composer shows **Subscribers only** when Twitch reports that your account ne
 
 ## Updates and support
 
-Updates are manual. Close Luma before installing a newer package. The upstream auto-updater is disabled. The installers are built separately from this source repository.
+Starting with **v1.1.0**, go to **Settings → About → Check for updates**. Luma checks this repository's latest stable GitHub release when you click the button. It skips drafts, prereleases and older versions. No GitHub sign-in is needed.
+
+1. Choose **Download update**. You can keep chatting or cancel while it downloads.
+2. Luma checks the file size and SHA-256 against GitHub's release metadata. Save any drafts before continuing.
+3. Choose **Open installer** for an MSI or EXE installation, then complete Windows setup and reopen Luma. For an extracted ZIP, choose **Install and restart**. This replaces the managed app files in the writable app folder and reopens Luma.
+
+If you're using v1.0.0, close Luma and install v1.1.0 manually once. Use the same package type you used originally. The app stays independent of Moltorino's updater.
 
 For bug reports, use **Settings → About → Copy build info** and describe how to reproduce the problem in [Issues](https://github.com/archie294/luma-chat/issues). Keep credentials, chat logs and personal settings out of reports.
 

@@ -1221,6 +1221,17 @@ else()
     list(APPEND SOURCE_FILES common/SecureCredentialsUnavailable.cpp)
 endif()
 
+if(WIN32)
+    find_package(Qt6CorePrivate REQUIRED)
+    list(APPEND SOURCE_FILES
+        common/LumaFolderUpdate.cpp common/LumaFolderUpdate.hpp
+        common/LumaRelease.hpp
+        widgets/settingspages/LumaUpdateCard.cpp
+        widgets/settingspages/LumaUpdateCard.hpp)
+    set_property(SOURCE common/LumaFolderUpdate.cpp APPEND PROPERTY
+        INCLUDE_DIRECTORIES "$<TARGET_PROPERTY:Qt6::CorePrivate,INTERFACE_INCLUDE_DIRECTORIES>")
+endif()
+
 # Generate source groups for use in IDEs
 source_group(TREE ${CMAKE_SOURCE_DIR} FILES ${SOURCE_FILES})
 

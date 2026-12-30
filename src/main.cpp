@@ -36,6 +36,8 @@
 #include <QSysInfo>
 #include <QtCore/QtPlugin>
 #ifdef Q_OS_WIN
+#    include "common/LumaFolderUpdate.hpp"
+
 #    include <shobjidl_core.h>
 #endif
 
@@ -55,6 +57,14 @@ using namespace chatterino;
 
 int main(int argc, char **argv)
 {
+#ifdef Q_OS_WIN
+    if (argc >= 2 && QString::fromLocal8Bit(argv[1]) == "--apply-luma-update")
+    {
+        QCoreApplication updateApp(argc, argv);
+        return applyLumaFolderUpdate();
+    }
+#endif
+
 #ifdef MOLTORINO_VELOPACK_ENABLED
     try
     {
@@ -121,6 +131,10 @@ int main(int argc, char **argv)
     }
 
     QApplication a(argc, argv);
+
+#ifdef Q_OS_WIN
+    finishLumaFolderUpdate();
+#endif
 
     QCoreApplication::setApplicationName("Luma Chat");
     QCoreApplication::setApplicationVersion(Version::instance().version());

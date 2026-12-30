@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)] [string] $Package,
     [Parameter(Mandatory)] [string] $AppDir,
-    [string] $Version = '1.0.0',
+    [string] $Version = '1.1.0',
     [string] $WorkDir = (Join-Path $PWD 'build\installer-check'),
     [string] $WixBin = $(if ($env:WIX) { Join-Path $env:WIX 'bin' })
 )
@@ -26,7 +26,7 @@ $product = $doc.Wix.Product
 if ($product.Name -ne 'Luma Chat' -or $product.Version -ne $Version -or $product.Package.Platform -ne 'x64') {
     throw 'Unexpected MSI identity or platform.'
 }
-$payload = @(Get-Content -LiteralPath "$PSScriptRoot\payload.txt" | Where-Object { $_ -and !($_.StartsWith('#')) })
+$payload = @(& "$PSScriptRoot\Get-LumaPayload.ps1" -AppDir $AppDir -Version $Version)
 $files = @($doc.SelectNodes("//*[local-name()='File']"))
 if ($files.Count -ne $payload.Count) { throw "Found $($files.Count) files instead of $($payload.Count)." }
 foreach ($entry in $payload) {
@@ -49,6 +49,9 @@ if ($doc.SelectNodes("//*[local-name()='Feature' and @Id='DesktopShortcut' and @
     throw 'Desktop shortcut should be optional.'
 }
 if ($doc.SelectNodes("//*[local-name()='Property' and @Id='ALLUSERS']").Count -gt 0) { throw 'Expected a per-user installation.' }
+if ($doc.SelectNodes("//*[local-name()='RegistryValue' and @Root='HKCU' and @Key='Software\LumaChat\Installer' and @Name='MsiDirectory' and @Type='string' and @Value='[INSTALLFOLDER]']").Count -ne 1) {
+    throw 'Missing MSI installation directory for the Luma updater.'
+}
 if ($product.Package.InstallPrivileges -ne 'limited' -or $product.UpgradeCode -ne '{212ACB43-E4CE-450D-BDC8-94B18DA4AFC6}') {
     throw 'Unrecognized installer scope or upgrade family.'
 }

@@ -13,6 +13,9 @@
 #include "util/RemoveScrollAreaBackground.hpp"
 #include "widgets/BasePopup.hpp"
 #include "widgets/layout/FlowLayout.hpp"
+#ifdef Q_OS_WIN
+#    include "widgets/settingspages/LumaUpdateCard.hpp"
+#endif
 
 #include <QClipboard>
 #include <QDesktopServices>
@@ -111,12 +114,15 @@ QWidget *makeOverview()
         actions->addWidget(button);
         return button;
     };
-    addButton(QObject::tr("View on GitHub"), QUrl(REPOSITORY))->setObjectName("source");
+    addButton(QObject::tr("View on GitHub"), QUrl(REPOSITORY));
     addButton(QObject::tr("Report an issue"), QUrl(REPOSITORY + "/issues/new"));
     addButton(QObject::tr("Settings folder"),
               QUrl::fromLocalFile(getApp()->getPaths().settingsDirectory));
     actions->addStretch();
     layout->addLayout(actions);
+#ifdef Q_OS_WIN
+    layout->addWidget(new LumaUpdateCard(page));
+#endif
 
     auto section = [layout](const QString &heading) {
         auto *label = new QLabel(heading);
@@ -133,9 +139,9 @@ QWidget *makeOverview()
 
     auto *notes = section(QObject::tr("What’s new in Luma Chat"));
     for (const auto &item : {
-             QObject::tr("Filter the Activity timeline by channel or event type."),
-             QObject::tr("Highlight moderator messages and links with separate switches."),
-             QObject::tr("See when you need a subscription to chat and keep writing your draft.")})
+             QObject::tr("Check for new releases and update Luma right here in About."),
+             QObject::tr("See download progress and install when you’re ready to close chat."),
+             QObject::tr("Luma verifies each download against the SHA-256 digest on GitHub.")})
     {
         auto *line = new QLabel(QStringLiteral("•  ") + item);
         line->setWordWrap(true);
@@ -167,7 +173,7 @@ QWidget *makeOverview()
     addDetail(0, QObject::tr("System"), system);
     addDetail(1, QObject::tr("Build"), version.dateOfBuild() + "  ·  " + revision);
     addDetail(2, QObject::tr("Runtime"), runtime);
-    addDetail(3, QObject::tr("Updates"), QObject::tr("Manual installation"));
+    addDetail(3, QObject::tr("Updates"), QObject::tr("GitHub Releases  ·  Stable"));
     if (!version.extraString().isEmpty())
         addDetail(4, QObject::tr("Additional info"), version.extraString());
 
@@ -186,8 +192,7 @@ QWidget *makeOverview()
 
     auto *credits = new QLabel(
         QStringLiteral("Independent fork of <a style='color:#c3a7ff' href='%1'>Moltorino 15.5.1</a> "
-                       "and <a style='color:#c3a7ff' href='https://github.com/Chatterino/chatterino2'>Chatterino</a>. "
-                       "GitHub links require access to the repository.").arg(UPSTREAM));
+                       "and <a style='color:#c3a7ff' href='https://github.com/Chatterino/chatterino2'>Chatterino</a>.").arg(UPSTREAM));
     credits->setWordWrap(true);
     credits->setObjectName("muted");
     credits->setOpenExternalLinks(true);

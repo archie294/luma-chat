@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)] [string] $AppDir,
     [ValidateSet('MSI','Inno')] [string] $Format = 'MSI',
-    [ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version = '1.0.0',
+    [ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version = '1.1.0',
     [string] $OutputDir = (Join-Path $PWD 'dist'),
     [string] $WorkDir = (Join-Path $PWD 'build\installer'),
     [string] $WixBin = $(if ($env:WIX) { Join-Path $env:WIX 'bin' }),
@@ -15,21 +15,14 @@ $OutputDir = (New-Item -ItemType Directory -Path $OutputDir -Force).FullName
 $WorkDir = (New-Item -ItemType Directory -Path $WorkDir -Force).FullName
 $AppIcon = (Get-Item -LiteralPath "$PSScriptRoot\..\..\resources\icon.ico").FullName
 $stem = "Luma-Chat-$Version-x64"
+$payload = @(& "$PSScriptRoot\Get-LumaPayload.ps1" -AppDir $AppDir -Version $Version)
 $license = Get-Content -LiteralPath "$AppDir\LICENSE" -Raw -Encoding UTF8
-$payload = @(Get-Content -LiteralPath "$PSScriptRoot\payload.txt" | Where-Object { $_ -and !($_.StartsWith('#')) })
 $utf8 = [Text.UTF8Encoding]::new($false)
 $files = @{}
 $folders = @{}
 $innoFiles = [Collections.Generic.List[string]]::new()
 # Only the named release files are eligible. Never scan a profile or package the workspace.
 foreach ($entry in $payload) {
-    if ($entry -notmatch '^[ a-zA-Z0-9._\\-]+$' -or $entry -match '(^|\\)\.{1,2}(\\|$)' -or [IO.Path]::IsPathRooted($entry)) {
-        throw "Invalid file in payload.txt: $entry"
-    }
-    $item = Get-Item -LiteralPath (Join-Path $AppDir $entry)
-    if ($item.PSIsContainer -or $item.Length -eq 0 -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        throw "Not a release file: $entry"
-    }
     $folder = [IO.Path]::GetDirectoryName($entry)
     if (!$files.ContainsKey($folder)) { $files[$folder] = @() }
     $files[$folder] += $entry
@@ -45,9 +38,9 @@ foreach ($entry in $payload) {
 if ($Format -eq 'Inno') {
     $fileList = Join-Path $WorkDir 'Files.iss'
     [IO.File]::WriteAllLines($fileList, $innoFiles, $utf8)
-    & $InnoCompiler "/DAppDir=$AppDir" "/DAppVersion=$Version" "/DFileList=$fileList" "/O$OutputDir" "/F$stem-Setup" "$PSScriptRoot\LumaChat.iss"
+    & $InnoCompiler "/DAppDir=$AppDir" "/DAppVersion=$Version" "/DFileList=$fileList" "/O$OutputDir" "/FLuma-Chat-$Version-Setup" "$PSScriptRoot\LumaChat.iss"
     if ($LASTEXITCODE) { throw "Inno Setup failed ($LASTEXITCODE)." }
-    $package = Join-Path $OutputDir "$stem-Setup.exe"
+    $package = Join-Path $OutputDir "Luma-Chat-$Version-Setup.exe"
 } else {
     if (!$WixBin) { throw 'Set -WixBin to the folder containing WiX 3.14.1 candle.exe and light.exe.' }
     $WixBin = (Get-Item -LiteralPath $WixBin).FullName

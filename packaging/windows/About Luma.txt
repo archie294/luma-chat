@@ -1,7 +1,7 @@
-Luma Chat 1.0.0  |  Windows x64
+Luma Chat 1.1.0  |  Windows x64
 
 Luma Chat is an independent native desktop chat client maintained by archie294.
-Source and issues are available to repository members at
+Source and issues are available at
 https://github.com/archie294/luma-chat
 
 Based on Moltorino 15.5.1 and Chatterino.
@@ -14,5 +14,7 @@ https://download.qt.io/archive/qt/6.10/6.10.2/
 The optional video converter uses the FFmpeg release essentials build from
 https://www.gyan.dev/ffmpeg/builds/
 
-Install updates manually. The upstream Moltorino updater is disabled.
+Open Settings > About > Check for updates to look for a new Luma Chat release.
+Updates come from https://github.com/archie294/luma-chat/releases
+The upstream Moltorino updater is disabled.
 Open Settings > About > Settings folder to locate your local profile.

@@ -23,7 +23,7 @@ UninstallDisplayIcon={app}\Luma Chat.exe
 LicenseFile={#AppDir}\LICENSE
 CloseApplications=yes
 RestartApplications=no
-OutputBaseFilename=Luma-Chat-{#AppVersion}-x64-Setup
+OutputBaseFilename=Luma-Chat-{#AppVersion}-Setup
 VersionInfoVersion={#AppVersion}.0
 
 [Tasks]
@@ -31,6 +31,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 #include FileList
+
+[Registry]
+Root: HKCU; Subkey: "Software\LumaChat\Installer"; ValueType: string; ValueName: "InnoDirectory"; ValueData: "{app}"; Flags: uninsdeletevalue
 
 [Icons]
 Name: "{group}\Luma Chat"; Filename: "{app}\Luma Chat.exe"; WorkingDir: "{app}"; AppUserModelID: "LumaChat.Desktop"

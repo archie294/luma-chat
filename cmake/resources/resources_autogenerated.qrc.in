@@ -5,6 +5,7 @@
 <RCC>
   <qresource prefix="/">
     <file alias="luma-license.txt">@CMAKE_SOURCE_DIR@/LICENSE</file>
+    <file alias="luma-payload.txt">@CMAKE_SOURCE_DIR@/packaging/windows/payload.txt</file>
 @RES_RESOURCES_CONTENT@
   </qresource>
   <qresource prefix="/qt/etc">

@@ -1,8 +1,10 @@
 # Build Luma Chat on Windows
 
-The 1.0.0 build uses an x64 Visual Studio 2022 developer shell with MSVC 14.44, the Windows 11 SDK 10.0.26100, CMake 3.24 or newer, Ninja and Git. The application is written in C++23 with Qt 6.10.2 for MSVC x64. Run these commands in PowerShell at the root of the clone.
+The 1.1.0 build uses an x64 Visual Studio 2022 developer shell with MSVC 14.44, the Windows 11 SDK 10.0.26100, CMake 3.24 or newer, Ninja and Git. The application is written in C++23 with Qt 6.10.2 for MSVC x64. Run these commands in PowerShell at the root of the clone.
 
 ## Prepare dependencies
+
+Include the matching Qt Core private headers and Qt6CorePrivate CMake package with your Qt installation. The ZIP updater uses Qt's private QZipReader API. Check compatibility before changing Qt versions.
 
 Run `git submodule update --init --recursive` to fetch the pinned sources. For a full Windows package, copy `7z.exe` and `7z.dll` from [the upstream support folder](https://github.com/EEVA-inc/Moltorino/tree/5af39aa5d1b5ab92ba168a56fadd822ce9550537/tools/support/7zip) to `tools/support/7zip` under their original names. Keep the supplied license files.
 

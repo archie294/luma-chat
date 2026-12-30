@@ -102,7 +102,7 @@ if(BUILD_BENCHMARKS)
 endif()
 
 project(chatterino
-    VERSION 1.0.0
+    VERSION 1.1.0
     DESCRIPTION "Luma Chat desktop client"
     HOMEPAGE_URL "https://github.com/archie294/luma-chat"
 )
